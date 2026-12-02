@@ -51,9 +51,14 @@ function Lib:IsUnusable(id)
         return true
 	elseif Lib.Unusable[id] == nil and C.Item.IsEquippableItem(id) then
 		Lib.Unusable[id] = (function()
-			local lines = C.TooltipInfo.GetItemByID(id).lines
+			local data = C.TooltipInfo.GetItemByID(id)
+			local lines = data and data.lines
+			if not lines then
+				return
+			end
 			for i = #lines-1, 5, -1 do
-				local class = lines[i].leftText:match(L.CLASS_REQUIREMENT)
+				local leftText = lines[i] and lines[i].leftText
+				local class = leftText and leftText:match(L.CLASS_REQUIREMENT)
 				if class then
 					return not class:find(L.PLAYER_CLASS, 1, true)
 				end
@@ -68,9 +73,14 @@ function Lib:IsQuestItem(id)
 
 	if (class == Enum.ItemClass.Questitem or bind == LE_ITEM_BIND_ON_ACQUIRE) and Lib.Bangs[id] == nil then
 		Lib.Bangs[id] = (function()
-			local lines = C.TooltipInfo.GetItemByID(id).lines
+			local data = C.TooltipInfo.GetItemByID(id)
+			local lines = data and data.lines
+			if not lines then
+				return
+			end
 			for i = 2, min(4, #lines) do
-				if lines[i].leftText:find(ITEM_STARTS_QUEST, 1, true) then
+				local leftText = lines[i] and lines[i].leftText
+				if leftText and leftText:find(ITEM_STARTS_QUEST, 1, true) then
 					return true
 				end
 			end
