@@ -15,7 +15,7 @@ GNU General Public License for more details.
 This file is part of ItemSearch.
 --]]
 
-local Lib = LibStub:NewLibrary('ItemSearch-1.3', 15)
+local Lib = LibStub:NewLibrary('ItemSearch-1.3', 16)
 if Lib then
 	Lib.Unusable, Lib.Collected, Lib.Bangs = {}, {}, {}
 	Lib.Filters = nil
@@ -105,7 +105,7 @@ end
 
 --[[ Sets and Collections ]]--
 
-if LE_EXPANSION_LEVEL_CURRENT > 2 and LE_EXPANSION_LEVEL_CURRENT ~= 4 then
+if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE or WOW_PROJECT_ID == 18 then
 	function Lib:IsUncollected(id, link)
 		if not Lib.Collected[id] and C.Item.IsDressableItemByID(id) and not C.TransmogCollection.PlayerHasTransmog(id) then
 			local data = C.TooltipInfo.GetHyperlink(link)
@@ -135,7 +135,7 @@ if C.AddOns.IsAddOnLoaded('ItemRack') then
 		end
 	end
 
-elseif LE_EXPANSION_LEVEL_CURRENT > LE_EXPANSION_CLASSIC then
+elseif WOW_PROJECT_ID ~= WOW_PROJECT_CLASSIC then
 	function Lib:BelongsToSet(id, search)
 		if C.Item.IsEquippableItem(id) then
 			for i, setID in pairs(C.EquipmentSet.GetEquipmentSetIDs()) do
