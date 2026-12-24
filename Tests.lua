@@ -1,8 +1,11 @@
 local Tests = WoWUnit and WoWUnit('ItemSearch-1.3', 'PLAYER_LOGIN', 'GET_ITEM_INFO_RECEIVED')
 if not Tests then return end
 
-local Search =  LibStub('ItemSearch-1.3')
-local IsTrue = WoWUnit.IsTrue
+local C = LibStub('C_Everywhere')
+local Unfit = LibStub('Unfit-1.0')
+local Search = LibStub('ItemSearch-1.3')
+local Replace, Return = WoWUnit.Replace, WoWUnit.Return
+local IsTrue, IsFalse = WoWUnit.IsTrue, WoWUnit.IsFalse
 
 function Tests:BasicItem()
 	local item = '\124cffa335ee\124Hitem:12590::::::::60:::::\124h[Felstriker]\124h\124r'
@@ -15,7 +18,29 @@ function Tests:BasicItem()
 	IsTrue(Search:Compile('dagger')(item))
 	IsTrue(Search:Compile('slot:hand')(item))
 end
- 
+
+function Tests:IsUnusable()
+	Replace(Unfit.unusable[Enum.ItemClass.Weapon], Enum.ItemWeaponSubclass.Dagger, true)
+	IsTrue(Search:IsUnusable(12590)) -- Felstriker
+	IsFalse(Search:IsUnusable(725)) -- Gnoll Paw
+end
+
+function Tests:IsQuestItem()
+	IsTrue(Search:IsQuestItem(725)) -- Gnoll Paw
+	IsFalse(Search:IsQuestItem(12590)) -- Felstriker
+end
+
+if Search.IsUncollected ~= nop then
+	function Tests:IsUncollected()
+		Replace(Search, 'Collected', {})
+		Return(C.TransmogCollection, 'PlayerHasTransmog', true)
+		Return(C.TooltipInfo, 'GetHyperlink', {lines = {{leftText = TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNKNOWN}}})
+
+		IsFalse(Search:IsUncollected(12590)) -- Felstriker
+		IsTrue(Search:IsUncollected(12590, 'item:12590:1')) -- Felstriker with link tooltip
+	end
+end
+
 if WOW_PROJECT_ID ~= 18 then
 	if C_ArtifactUI then
 		function Tests:ArtifactRelic()

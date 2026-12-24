@@ -15,7 +15,7 @@ GNU General Public License for more details.
 This file is part of ItemSearch.
 --]]
 
-local Lib = LibStub:NewLibrary('ItemSearch-1.3', 16)
+local Lib = LibStub:NewLibrary('ItemSearch-1.3', 17)
 if Lib then
 	Lib.Unusable, Lib.Collected, Lib.Bangs = {}, {}, {}
 	Lib.Filters = nil
@@ -107,11 +107,14 @@ end
 
 if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE or WOW_PROJECT_ID == 18 then
 	function Lib:IsUncollected(id, link)
-		if not Lib.Collected[id] and C.Item.IsDressableItemByID(id) and not C.TransmogCollection.PlayerHasTransmog(id) then
-			local data = C.TooltipInfo.GetHyperlink(link)
+		local key = link or id
+		if id and not Lib.Collected[key] and C.Item.IsDressableItemByID(id) then
+			local data = link and C.TooltipInfo.GetHyperlink(link) or
+			             not C.TransmogCollection.PlayerHasTransmog(id) and C.TooltipInfo.GetItemByID(id)
+
 			if data and #data.lines > 0 then
 				local missing = data.lines[#data.lines].leftText == TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNKNOWN
-				Lib.Collected[id] = not missing
+				Lib.Collected[key] = not missing
 				return missing
 			end
 		end
