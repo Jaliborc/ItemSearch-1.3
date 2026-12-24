@@ -18,6 +18,7 @@ This file is part of ItemSearch.
 local Lib = LibStub:NewLibrary('ItemSearch-1.3', 17)
 if Lib then
 	Lib.Unusable, Lib.Collected, Lib.Bangs = {}, {}, {}
+	Lib.Frame = Lib.Frame or CreateFrame('Frame')
 	Lib.Filters = nil
 else
 	return

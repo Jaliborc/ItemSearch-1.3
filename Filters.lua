@@ -22,16 +22,32 @@ local C = LibStub('C_Everywhere')
 local Parser = LibStub('CustomSearch-1.0')
 
 local inRetail = C_TooltipInfo and true
+local dataInstances = {}
 local staticTooltips = setmetatable({}, {
 	__index = function (t, link)
 		local data = C.TooltipInfo.GetHyperlink(link)
 		if data and (#data.lines > 1 or data.battlePetName) then
+			if data.dataInstanceID then
+				dataInstances[data.dataInstanceID] = link
+			end
 			t[link] = data
 		end
 		return data
 	end})
 
-C_Timer.NewTicker(60, function() wipe(staticTooltips) end)
+Lib.Frame:RegisterEvent('TOOLTIP_DATA_UPDATE')
+Lib.Frame:SetScript('OnEvent', function(_, _, id)
+	local link = dataInstances[id]
+	if link then
+		staticTooltips[link] = nil
+		dataInstances[id] = nil
+	end
+end)
+
+C_Timer.NewTicker(60, function()
+	wipe(staticTooltips)
+	wipe(dataInstances)
+end)
 
 
 --[[ Baseline ]]--
