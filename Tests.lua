@@ -39,6 +39,21 @@ if Search.IsUncollected ~= nop then
 		IsFalse(Search:IsUncollected(12590)) -- Felstriker
 		IsTrue(Search:IsUncollected(12590, 'item:12590:1')) -- Felstriker with link tooltip
 	end
+
+	function Tests:TooltipCache()
+		local link, calls = 'item:12590:1', 0
+		Replace(Search, 'Collected', {})
+		Replace(Search, 'Tooltips', setmetatable({}, getmetatable(Search.Tooltips)))
+		Replace(C.TooltipInfo, 'GetHyperlink', function()
+			calls = calls + 1
+			return {lines = {{leftText = 'Felstriker'}, {leftText = TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNKNOWN}}}
+		end)
+
+		IsTrue(Search:IsUncollected(12590, link))
+		IsTrue(Search:IsUncollected(12590, link))
+		IsTrue(Search:Matches(link, 'tt:felstriker'))
+		IsTrue(calls == 1)
+	end
 end
 
 if WOW_PROJECT_ID ~= 18 then

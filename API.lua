@@ -15,7 +15,7 @@ GNU General Public License for more details.
 This file is part of ItemSearch.
 --]]
 
-local Lib = LibStub:NewLibrary('ItemSearch-1.3', 17)
+local Lib = LibStub:NewLibrary('ItemSearch-1.3', 18)
 if Lib then
 	Lib.Unusable, Lib.Collected, Lib.Bangs = {}, {}, {}
 	Lib.Frame = Lib.Frame or CreateFrame('Frame')
@@ -52,7 +52,7 @@ function Lib:IsUnusable(id)
         return true
 	elseif Lib.Unusable[id] == nil and C.Item.IsEquippableItem(id) then
 		Lib.Unusable[id] = (function()
-			local data = C.TooltipInfo.GetItemByID(id)
+			local data = Lib.Tooltips[id]
 			local lines = data and data.lines
 			if not lines then
 				return
@@ -74,15 +74,14 @@ function Lib:IsQuestItem(id)
 
 	if (class == Enum.ItemClass.Questitem or bind == LE_ITEM_BIND_ON_ACQUIRE) and Lib.Bangs[id] == nil then
 		Lib.Bangs[id] = (function()
-			local data = C.TooltipInfo.GetItemByID(id)
+			local data = Lib.Tooltips[id]
 			local lines = data and data.lines
-			if not lines then
-				return
-			end
-			for i = 2, min(4, #lines) do
-				local leftText = lines[i] and lines[i].leftText
-				if leftText and leftText:find(ITEM_STARTS_QUEST, 1, true) then
-					return true
+			if lines then
+				for i = 2, min(4, #lines) do
+					local leftText = lines[i] and lines[i].leftText
+					if leftText and leftText:find(ITEM_STARTS_QUEST, 1, true) then
+						return true
+					end
 				end
 			end
 		end)() or false
@@ -107,12 +106,12 @@ end
 --[[ Sets and Collections ]]--
 
 if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE or WOW_PROJECT_ID == 18 then
+	Lib.Frame:RegisterEvent('TRANSMOG_COLLECTION_UPDATED')
+
 	function Lib:IsUncollected(id, link)
 		local key = link or id
 		if id and not Lib.Collected[key] and C.Item.IsDressableItemByID(id) then
-			local data = link and C.TooltipInfo.GetHyperlink(link) or
-			             not C.TransmogCollection.PlayerHasTransmog(id) and C.TooltipInfo.GetItemByID(id)
-
+			local data = link and Lib.Tooltips[link] or not C.TransmogCollection.PlayerHasTransmog(id) and Lib.Tooltips[id]
 			if data and #data.lines > 0 then
 				local missing = data.lines[#data.lines].leftText == TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNKNOWN
 				Lib.Collected[key] = not missing
@@ -159,3 +158,35 @@ elseif WOW_PROJECT_ID ~= WOW_PROJECT_CLASSIC then
 else
 	Lib.BelongsToSet = nop
 end
+
+
+--[[ Tooltip Cache ]]--
+
+if not Lib.Tooltips then
+	C_Timer.NewTicker(60, function()
+		wipe(Lib.Tooltips)
+		wipe(Lib.Instances)
+	end)
+end
+
+Lib.Instances = {}
+Lib.Tooltips = setmetatable({}, {
+	__index = function(t, key)
+		local data = (type(key) == 'number' and C.TooltipInfo.GetItemByID or C.TooltipInfo.GetHyperlink)(key)
+		if data and data.lines and (#data.lines > 1 or data.battlePetName) then
+			if data.dataInstanceID then
+				Lib.Instances[data.dataInstanceID] = key
+			end
+			t[key] = data
+		end
+		return data
+	end})
+
+Lib.Frame:RegisterEvent('TOOLTIP_DATA_UPDATE')
+Lib.Frame:SetScript('OnEvent', function(_, event, instance)
+	local key = Lib.Instances[instance]
+	if key then
+		Lib.Instances[instance] = nil
+		Lib.Tooltips[key] = nil
+	end
+end)
