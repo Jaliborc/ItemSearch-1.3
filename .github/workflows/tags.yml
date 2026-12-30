@@ -6,6 +6,10 @@ on:
       - master
   workflow_dispatch: # This enables manual triggering
 
+concurrency:
+  group: tagging
+  cancel-in-progress: false
+
 jobs:
   tag:
     runs-on: ubuntu-latest
